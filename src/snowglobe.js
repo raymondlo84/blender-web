@@ -242,7 +242,7 @@ function thetaAtArc(a) {
   return arcT[i - 1] + f * (arcT[i] - arcT[i - 1]);
 }
 const TRAIN_ORDER = ['Train_Locomotive', 'Train_Tender', 'Train_Car_1', 'Train_Car_2']; // glTF keeps underscores
-const TRAIN_OFFSETS = [0, 0.40, 0.78, 1.16]; // arc-length behind the loco
+const TRAIN_OFFSETS = [0, 0.36, 0.68, 1.02]; // arc-length behind the loco (cars are centred in their groups; spacing rides the curve)
 let locArc = 2.0;
 function updateTrains(dt) {
   locArc = (locArc + dt * 0.68) % ARC_TOTAL; // ~22s per lap

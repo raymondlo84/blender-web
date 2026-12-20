@@ -170,15 +170,15 @@ plaque_text("Thomas Kinkade", 0.16, 0.52)
 plaque_text("Journey Home For The Holidays", 0.10, 0.34)
 
 # ---------- snow mound + shoulders ----------
-MOUND_C = (0.0, -0.35, 0.62); MOUND_R = (2.75, 1.85, 0.85)
+MOUND_C = (0.0, -0.05, 0.62); MOUND_R = (2.30, 1.35, 0.80)
 def mound_z(x, y):
     dx = (x - MOUND_C[0]) / MOUND_R[0]; dy = (y - MOUND_C[1]) / MOUND_R[1]
     q = 1 - dx*dx - dy*dy
     return BASE_TOP if q <= 0 else MOUND_C[2] + MOUND_R[2] * math.sqrt(q)
 
 ellipsoid("Snow Mound", MOUND_C, MOUND_R, M["snow"], segs=48, rings=24, disp=0.045, seed=3.1)
-ellipsoid("Mound Shoulder L", (-2.45, 0.15, 0.60), (0.95, 0.80, 0.62), M["snow"], segs=24, rings=12, disp=0.06, seed=5.2)
-ellipsoid("Mound Shoulder R", (2.45, 0.15, 0.60), (0.95, 0.80, 0.62), M["snow"], segs=24, rings=12, disp=0.06, seed=8.7)
+ellipsoid("Mound Shoulder L", (-1.95, 0.10, 0.58), (0.58, 0.58, 0.55), M["snow"], segs=24, rings=12, disp=0.06, seed=5.2)
+ellipsoid("Mound Shoulder R", (1.95, 0.10, 0.58), (0.58, 0.58, 0.55), M["snow"], segs=24, rings=12, disp=0.06, seed=8.7)
 
 # ---------- railroad track (ellipse) + tunnels ----------
 TR = dict(cx=0.0, cy=0.15, rx=2.85, rz=1.95, z=0.615)
@@ -238,10 +238,10 @@ box("Bow", (wx, wy, wz + 0.09), (0.075, 0.03, 0.045), M["red"])
 
 # ---------- fence along the mound's front edge ----------
 def fence(bm):
-    xs = [(-1.8 + i * 0.6) for i in range(7)]
+    xs = [(-1.0 + i * 0.3333) for i in range(7)]
     tops = []
     for x in xs:
-        y = 1.30 - 0.10 * (x / 1.8) ** 2
+        y = 1.18 - 0.08 * (x / 1.0) ** 2
         z = mound_z(x, y)
         m = Matrix.Translation((x, y, z + 0.11)) @ Matrix.Diagonal((0.045, 0.045, 0.22, 1))
         bmesh.ops.create_cube(bm, size=1, matrix=m)
@@ -259,7 +259,7 @@ def fence(bm):
 merge_bm("Fence", M["wood_lite"], fence)
 
 # ---------- frozen stream (winding glossy ice ribbon down the front slope) ----------
-stream_pts = [(0.45, -0.55), (0.20, -0.10), (-0.10, 0.35), (0.10, 0.80), (0.35, 1.20), (0.18, 1.55)]
+stream_pts = [(0.40, -0.50), (0.18, -0.10), (-0.08, 0.32), (0.10, 0.72), (0.26, 1.08)]
 def stream(bm):
     for i in range(len(stream_pts) - 1):
         (x0, y0), (x1, y1) = stream_pts[i], stream_pts[i + 1]
@@ -297,10 +297,10 @@ def pine_at(bm_green, bm_snow, x, y, h, z=None):
 
 bm_g, bm_s = bmesh.new(), bmesh.new()
 # outside: left cluster, front row, right group, portal tree
-for (x, y, h) in [(-2.45, 0.35, 1.15), (-2.15, -0.55, 1.30),
-                  (-0.95, 1.30, 0.55), (-0.35, 1.42, 0.45), (0.95, 1.35, 0.60), (1.45, 1.20, 0.50),
-                  (2.35, 0.30, 1.10), (2.55, -0.45, 1.25), (2.10, -0.95, 0.95),
-                  (2.25, 1.32, 0.35), (1.80, 1.05, 0.42)]:
+for (x, y, h) in [(-1.80, 0.15, 1.05), (-1.50, -0.55, 1.15),
+                  (1.80, 0.10, 1.00), (1.50, -0.60, 1.10),
+                  (-0.95, 0.55, 0.50), (0.95, 0.45, 0.50),
+                  (-1.10, -0.90, 0.68), (1.10, -0.90, 0.68)]:
     pine_at(bm_g, bm_s, x, y, h)
 me = bpy.data.meshes.new("pines_g"); bm_g.to_mesh(me); bm_g.free()
 o = link(bpy.data.objects.new("Pines Foliage", me)); finish(o, "Pines Foliage", M["pine"])
@@ -548,16 +548,16 @@ def build_loco():
     box("Loco Cab Window L", (-0.10, -0.083, 0.17), (0.07, 0.01, 0.06), M["glow"])
 
 def build_tender():
-    box("Tender Body", (-0.38, 0, 0.10), (0.22, 0.15, 0.12), M["train_g"])
-    box("Tender Coal", (-0.38, 0, 0.165), (0.17, 0.11, 0.035), M["black"])
+    box("Tender Body", (0, 0, 0.10), (0.22, 0.15, 0.12), M["train_g"])
+    box("Tender Coal", (0, 0, 0.165), (0.17, 0.11, 0.035), M["black"])
     for wy in (-0.078, 0.078):
-        cyl("Tender Snowflake", (-0.38, wy, 0.10), (0.035, 0.035, 0.006), mat("Snowflake White", (0.95, 0.95, 0.97), rough=0.4), rot=(math.pi / 2, 0, 0), verts=12)
-    for wx in (-0.44, -0.32):
+        cyl("Tender Snowflake", (0, wy, 0.10), (0.035, 0.035, 0.006), mat("Snowflake White", (0.95, 0.95, 0.97), rough=0.4), rot=(math.pi / 2, 0, 0), verts=12)
+    for wx in (-0.06, 0.06):
         for wy in (-0.075, 0.075):
             cyl("Tender Wheel", (wx, wy, 0.042), (0.038, 0.038, 0.018), M["black"], rot=(math.pi / 2, 0, 0), verts=12)
 
 def build_car(idx):
-    x0 = -0.72 - idx * 0.36
+    x0 = 0.0  # centred in its group; spacing along the track comes from TRAIN_OFFSETS (web-side)
     box(f"Car{idx} Body", (x0, 0, 0.115), (0.30, 0.14, 0.115), M["train_r"])
     box(f"Car{idx} Roof", (x0, 0, 0.185), (0.32, 0.16, 0.03), M["train_g"])
     for wx in (x0 - 0.10, x0 + 0.10):
