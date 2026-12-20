@@ -216,8 +216,8 @@ new GLTFLoader().load(
 );
 
 // ---------- train path: the track ellipse, arc-length parameterized ----------
-// Blender track (cx=0, cy=0.15, rx=2.85, rz=1.95) → three: z = -0.15 - 1.95·sinθ
-const RX = 2.85, RZ = 1.95, CZ = -0.15, Y_TRACK = 0.655;
+// Blender track (cx=0, cy=0.15, rx=2.50, rz=1.65) → three: z = -0.15 - 1.65·sinθ
+const RX = 2.50, RZ = 1.65, CZ = -0.15, Y_TRACK = 0.655;
 const pathPoint = (t) => new THREE.Vector3(RX * Math.cos(t), Y_TRACK, CZ - RZ * Math.sin(t));
 const NS = 512;
 const arcT = [];

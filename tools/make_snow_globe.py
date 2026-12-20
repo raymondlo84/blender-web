@@ -177,11 +177,11 @@ def mound_z(x, y):
     return BASE_TOP if q <= 0 else MOUND_C[2] + MOUND_R[2] * math.sqrt(q)
 
 ellipsoid("Snow Mound", MOUND_C, MOUND_R, M["snow"], segs=48, rings=24, disp=0.045, seed=3.1)
-ellipsoid("Mound Shoulder L", (-1.95, 0.10, 0.58), (0.58, 0.58, 0.55), M["snow"], segs=24, rings=12, disp=0.06, seed=5.2)
-ellipsoid("Mound Shoulder R", (1.95, 0.10, 0.58), (0.58, 0.58, 0.55), M["snow"], segs=24, rings=12, disp=0.06, seed=8.7)
+ellipsoid("Mound Shoulder L", (-1.80, 0.10, 0.58), (0.55, 0.55, 0.55), M["snow"], segs=24, rings=12, disp=0.06, seed=5.2)
+ellipsoid("Mound Shoulder R", (1.80, 0.10, 0.58), (0.55, 0.55, 0.55), M["snow"], segs=24, rings=12, disp=0.06, seed=8.7)
 
 # ---------- railroad track (ellipse) + tunnels ----------
-TR = dict(cx=0.0, cy=0.15, rx=2.85, rz=1.95, z=0.615)
+TR = dict(cx=0.0, cy=0.15, rx=2.50, rz=1.65, z=0.615)
 def ellipse_curve(name, rx, rz, z, bevel, material, res=2):
     cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
     sp = cu.splines.new('POLY'); N = 96; sp.points.add(N - 1)
@@ -209,32 +209,52 @@ def sleepers(bm):
         bmesh.ops.create_cube(bm, size=1, matrix=m)
 merge_bm("Track Sleepers", mat("Sleeper Wood", (0.22, 0.15, 0.10), rough=0.85), sleepers)
 
-# tunnel portals: stone arch (full torus, lower half buried) + dark tube into the mound
-def portal(side):  # side: -1 left (θ=155°), +1 right (θ=25°)
-    th = math.radians(155 if side < 0 else 25)
+# ---------- tunnels: deep dark bore following the track + stone portal arches ----------
+# A long dark bore the train disappears into (not a stub), framed by stone arches.
+# Kept trim so it stays on the base — the track runs right at the base edge.
+TUN_BORE_R = 0.40   # dark passage radius — clears the 0.977 loco stack with margin
+
+def _tunnel_tube(name, th0, th1, radius, material):
+    cu = bpy.data.curves.new(name, 'CURVE'); cu.dimensions = '3D'
+    sp = cu.splines.new('POLY'); N = 48; sp.points.add(N)
+    for i in range(N + 1):
+        th = th0 + (th1 - th0) * i / N
+        sp.points[i].co = (TR['cx'] + TR['rx'] * math.cos(th),
+                           TR['cy'] + TR['rz'] * math.sin(th), TR['z'], 1)
+    cu.bevel_depth = radius; cu.bevel_resolution = 12; cu.use_fill_caps = False
+    o = link(bpy.data.objects.new(name, cu))
+    o.data.materials.append(material)
+    return o
+
+def tunnel_arch(th, name="Tunnel Arch"):
+    """Stone portal arch (torus, lower half buried) framing the tunnel mouth."""
     px, py = TR['cx'] + TR['rx'] * math.cos(th), TR['cy'] + TR['rz'] * math.sin(th)
     tan = Vector((-TR['rx'] * math.sin(th), TR['rz'] * math.cos(th), 0)).normalized()
-    bpy.ops.mesh.primitive_torus_add(major_radius=0.185, minor_radius=0.05,
-                                     location=(px, py, 0.62),
-                                     major_segments=28, minor_segments=12)
-    arch = finish(bpy.context.object, "Tunnel Arch", M["stone"], smooth=True)
+    bpy.ops.mesh.primitive_torus_add(major_radius=0.46, minor_radius=0.055,
+                                     location=(px, py, TR['z']),
+                                     major_segments=32, minor_segments=12)
+    arch = finish(bpy.context.object, name, M["stone"], smooth=True)
     arch.rotation_mode = 'QUATERNION'
-    arch.rotation_quaternion = tan.to_track_quat('Z', 'Y')   # hole axis along the track
-    tube = cyl("Tunnel Interior", (px + tan.x * 0.18, py + tan.y * 0.18, 0.66),
-               (0.155, 0.155, 0.34), M["dark"], verts=20)
-    tube.rotation_euler = (math.pi / 2, 0, math.atan2(tan.y, tan.x) + math.pi / 2)
-    return arch, tube, Vector((px, py)), tan
+    arch.rotation_quaternion = tan.to_track_quat('Z', 'Y')
+    return arch, Vector((px, py)), tan
 
-archL, tubeL, pL, tanL = portal(-1)
-archR, tubeR, pR, tanR = portal(+1)
-# wreath + bow on the LEFT arch (reads as the right-hand tunnel from the front camera)
-wz = 0.62 + 0.185 + 0.06
-wx, wy = pL.x + tanL.x * 0.04, pL.y + tanL.y * 0.04
-bpy.ops.mesh.primitive_torus_add(major_radius=0.075, minor_radius=0.024, location=(wx, wy, wz),
+# right tunnel 10°→60°, left tunnel 130°→180° (train travels toward increasing θ)
+R0, R1 = math.radians(10), math.radians(60)
+L0, L1 = math.radians(130), math.radians(180)
+_tunnel_tube("Tunnel Bore", R0, R1, TUN_BORE_R, M["dark"])
+_tunnel_tube("Tunnel Bore", L0, L1, TUN_BORE_R, M["dark"])
+# portal arch at both ends of each tunnel
+tunnel_arch(R0); tunnel_arch(R1); tunnel_arch(L1)
+archL, pL, tanL = tunnel_arch(L0)   # left entrance — wreath goes here
+
+# wreath + bow on the left entrance arch
+wz = TR['z'] + 0.46 + 0.05
+wx, wy = pL.x + tanL.x * 0.05, pL.y + tanL.y * 0.05
+bpy.ops.mesh.primitive_torus_add(major_radius=0.09, minor_radius=0.028, location=(wx, wy, wz),
                                  rotation=(math.pi / 2, 0, math.atan2(tanL.y, tanL.x) + math.pi / 2),
                                  major_segments=24, minor_segments=10)
 finish(bpy.context.object, "Wreath", M["pine"], smooth=True)
-box("Bow", (wx, wy, wz + 0.09), (0.075, 0.03, 0.045), M["red"])
+box("Bow", (wx, wy, wz + 0.10), (0.09, 0.034, 0.05), M["red"])
 
 # ---------- fence along the mound's front edge ----------
 def fence(bm):
