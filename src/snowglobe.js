@@ -14,9 +14,9 @@ const boot = (msg, err) => (window.__bootlog ? window.__bootlog(msg, err) : cons
 // ---------- device tier ----------
 const IS_MOBILE = Math.min(innerWidth, innerHeight) < 700 || /iPhone|iPad|iPod/i.test(navigator.userAgent);
 const qs = new URLSearchParams(location.search);
-const FORCE_BLOOM = qs.has('bloom');
-const USE_COMPOSER = !IS_MOBILE || FORCE_BLOOM; // phones: lite path unless opted in
-boot(`three r${THREE.REVISION} · ${IS_MOBILE ? 'mobile' : 'desktop'}${FORCE_BLOOM ? '+bloom' : ''} → ${USE_COMPOSER ? 'composer' : 'lite'} · ${innerWidth}×${innerHeight}`);
+const FORCE_LITE = qs.has('lite');
+const USE_COMPOSER = !FORCE_LITE; // full (bloom) version by default on every device; ?lite=1 opts out
+boot(`three r${THREE.REVISION} · ${IS_MOBILE ? 'mobile' : 'desktop'} → ${USE_COMPOSER ? 'composer (full)' : 'lite'} · ${innerWidth}×${innerHeight}`);
 if (qs.has('nolog')) { const bl = document.getElementById('bootlog'); if (bl) bl.style.display = 'none'; }
 
 // ---------- renderer / scene / camera ----------
@@ -176,6 +176,7 @@ function finishLoading() {
 boot('glb: fetching…');
 const glbWatch = setTimeout(() => boot('glb: still waiting after 15s — network?', true), 15000);
 let glbPct = -1;
+let glbReady = false;
 new GLTFLoader().load(
   'models/snow-globe.glb',
   (gltf) => {
@@ -197,6 +198,7 @@ new GLTFLoader().load(
       if (!isGlass) selectables.push(o);  // the dome is transparent — don't let it block taps to the village inside
     });
     boot(`glb: ok — ${n} meshes · trains ${Object.keys(trainGroups).length}/4 · glow mats ${glowMats.size} · snow ${snowMat ? 'animated' : 'static'}`);
+    glbReady = true;
     finishLoading();
   },
   (ev) => {
@@ -318,6 +320,7 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', onRe
 new ResizeObserver(onResize).observe(app);
 
 let firstFrame = false;
+let composerChecked = false;
 renderer.setAnimationLoop(() => {
   const dt = Math.min(clock.getDelta(), 0.1);
   const t = clock.elapsedTime;
@@ -342,5 +345,24 @@ renderer.setAnimationLoop(() => {
   if (composer) composer.render();
   else renderer.render(scene, camera);
   if (!firstFrame) { firstFrame = true; boot('first frame rendered'); }
+  // one-time safety net: once the scene has content, confirm the bloom
+  // composer isn't returning a black frame (iOS half-float framebuffer
+  // failure mode). If it is, drop permanently to the lite path.
+  if (composer && glbReady && !composerChecked) {
+    composerChecked = true;
+    try {
+      const gl = renderer.getContext();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const px = new Uint8Array(4);
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+      let lit = false;
+      for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.42], [0.45, 0.53], [0.55, 0.53], [0.5, 0.6]]) {
+        gl.readPixels((w * fx) | 0, (h * fy) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        if (px[0] + px[1] + px[2] > 60) { lit = true; break; }
+      }
+      if (!lit) { boot('bloom returned a black frame — falling back to lite', true); composer = null; }
+      else boot('bloom verified ✓');
+    } catch (e) { boot('bloom check failed — lite path: ' + e.message, true); composer = null; }
+  }
 });
 setTimeout(() => { if (!firstFrame) boot('no first frame after 6s — render/shader stall?', true); }, 6000);

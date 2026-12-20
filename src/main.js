@@ -15,12 +15,12 @@ const showErr = (msg) => boot(msg, 'err');
 // ---------- device tier ----------
 const IS_MOBILE = Math.min(innerWidth, innerHeight) < 700 || /iPhone|iPad|iPod/i.test(navigator.userAgent);
 const qs = new URLSearchParams(location.search);
-const FORCE_BLOOM = qs.has('bloom');              // ?bloom=1 opts phones into the composer
-// Phones default to the lite path (direct render): the HalfFloat+MSAA composer RT is a
-// known iOS-WebGL framebuffer-incomplete risk => whole-screen black. Pattern proven in
-// the xmas-tree-demo repo (b7 lite path, user-confirmed on this exact iPhone).
-const USE_COMPOSER = !IS_MOBILE || FORCE_BLOOM;
-boot(`three r${THREE.REVISION} · ${IS_MOBILE ? 'mobile' : 'desktop'}${FORCE_BLOOM ? '+bloom' : ''} → ${USE_COMPOSER ? 'composer' : 'lite'} · ${innerWidth}×${innerHeight} dpr${(window.devicePixelRatio || 1).toFixed(1)}`);
+const FORCE_LITE = qs.has('lite');
+// Full (bloom) version by default on every device. The HalfFloat composer RT is an
+// iOS framebuffer risk, so a one-time post-load check samples the rendered frame and
+// drops permanently to the lite path if bloom ever returns black. ?lite=1 opts out.
+const USE_COMPOSER = !FORCE_LITE;
+boot(`three r${THREE.REVISION} · ${IS_MOBILE ? 'mobile' : 'desktop'} → ${USE_COMPOSER ? 'composer (full)' : 'lite'} · ${innerWidth}×${innerHeight} dpr${(window.devicePixelRatio || 1).toFixed(1)}`);
 if (qs.has('nolog')) { const bl = document.getElementById('bootlog'); if (bl) bl.style.display = 'none'; }
 
 // ---------- renderer / scene / camera ----------
@@ -159,6 +159,7 @@ function registerSelectable(root, name) {
 boot('glb: fetching…');
 const glbWatch = setTimeout(() => boot('glb: still waiting after 15s — network?', 'err'), 15000);
 let glbPct = -1;
+let glbReady = false;
 new GLTFLoader().load(
   'models/scene.glb',
   (gltf) => {
@@ -169,6 +170,7 @@ new GLTFLoader().load(
     });
     registerSelectable(gltf.scene);
     boot(`glb: ok — ${selectables.length} objects`);
+    glbReady = true;
     finishLoading();
   },
   (ev) => {
@@ -237,10 +239,30 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', onRe
 new ResizeObserver(onResize).observe(app);
 
 let firstFrame = false;
+let composerChecked = false;
 renderer.setAnimationLoop(() => {
   controls.update();
   if (composer) composer.render();
   else renderer.render(scene, camera);
   if (!firstFrame) { firstFrame = true; boot('first frame rendered'); }
+  // one-time safety net: once the scene has content, confirm the bloom
+  // composer isn't returning a black frame (iOS half-float failure mode).
+  // If it is, drop permanently to the lite path.
+  if (composer && glbReady && !composerChecked) {
+    composerChecked = true;
+    try {
+      const gl = renderer.getContext();
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      const px = new Uint8Array(4);
+      const w = gl.drawingBufferWidth, h = gl.drawingBufferHeight;
+      let lit = false;
+      for (const [fx, fy] of [[0.5, 0.5], [0.5, 0.42], [0.45, 0.53], [0.55, 0.53], [0.5, 0.6]]) {
+        gl.readPixels((w * fx) | 0, (h * fy) | 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px);
+        if (px[0] + px[1] + px[2] > 60) { lit = true; break; }
+      }
+      if (!lit) { boot('bloom returned a black frame — falling back to lite', 'err'); composer = null; }
+      else boot('bloom verified ✓');
+    } catch (e) { boot('bloom check failed — lite path: ' + e.message, 'err'); composer = null; }
+  }
 });
 setTimeout(() => { if (!firstFrame) boot('no first frame after 6s — render/shader stall?', 'err'); }, 6000);
