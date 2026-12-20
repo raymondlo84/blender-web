@@ -21,6 +21,7 @@ const FORCE_BLOOM = qs.has('bloom');              // ?bloom=1 opts phones into t
 // the xmas-tree-demo repo (b7 lite path, user-confirmed on this exact iPhone).
 const USE_COMPOSER = !IS_MOBILE || FORCE_BLOOM;
 boot(`three r${THREE.REVISION} · ${IS_MOBILE ? 'mobile' : 'desktop'}${FORCE_BLOOM ? '+bloom' : ''} → ${USE_COMPOSER ? 'composer' : 'lite'} · ${innerWidth}×${innerHeight} dpr${(window.devicePixelRatio || 1).toFixed(1)}`);
+if (qs.has('nolog')) { const bl = document.getElementById('bootlog'); if (bl) bl.style.display = 'none'; }
 
 // ---------- renderer / scene / camera ----------
 const app = document.getElementById('app');

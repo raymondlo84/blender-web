@@ -1,54 +1,112 @@
 # Blender → Web: Interactive Christmas Scene
 
-A procedural Christmas tree built in **Blender**, exported as **glTF**, and rendered in the
-browser with **three.js** — orbit, tap objects, and a night-lighting rig verified on iPhone.
+![Hero](docs/screenshots/hero.jpg)
+
+A procedural Christmas tree **modeled in Blender**, exported as **glTF**, and rendered in the
+browser with **three.js** — orbit it, tap the objects, and watch a night-lighting rig do the
+rest. Verified working on iPhone over Tailscale.
+
+**Blender 4.0.2 (headless) · three.js r187 · Vite 8.4.4 · 55 named objects · 80K polygons · 2.6 MB GLB**
+
+## Gallery
+
+| | |
+|---|---|
+| ![Treetop](docs/screenshots/treetop.jpg) | ![Ornament](docs/screenshots/ornament.jpg) |
+| **Star topper & tinsel garland** — the star is an extruded five-point shape oriented toward the web camera (glTF is Y-up: a three.js camera at `(x, y, z)` is blender `(x, −z, y)` — aim at raw coords and it renders edge-on, like a spike) | **Ornaments ray-cast into the foliage** — each bauble is placed by ray-casting onto the *actual noise-displaced* cone surface (`hit + normal·r·0.35`), so they sit in the needles instead of floating or sinking |
+| ![Tap](docs/screenshots/tap.jpg) | ![Mobile](docs/screenshots/mobile.jpg) |
+| **Tap interaction** — every object is named in Blender; names survive export and drive the HUD (`selected: Crimson_Gift`) plus an emissive highlight on the tapped mesh | **iPhone, portrait** — the mobile lite path with the boot log (bottom) showing the full startup timeline: html → module → HDRI → GLB → first frame, all under 600 ms |
+
+## Pipeline
 
 ```
-Blender (headless bpy)           glTF 2.0                 three.js viewer
-tools/make_xmas_tree.py   →   public/models/scene.glb  →  src/main.js
-  noise-displaced tiers         80K polys · 2.6 MB         HDRI env + 4-light rig
-  raycast-placed ornaments      Y-up coordinate fix        HDR threshold bloom
-  named for the click HUD                                iOS-safe mobile path
+Blender (headless bpy)              glTF 2.0                   three.js viewer
+tools/make_xmas_tree.py      →   public/models/scene.glb   →   src/main.js
+  noise-displaced tiers            80K polys · 2.6 MB           HDRI env + 4-light rig
+  raycast-placed ornaments         Y-up coordinate fix          HDR threshold bloom
+  named for the click HUD                                 iOS-safe mobile path
 ```
+
+1. **Generate** — `blender --background --python tools/make_xmas_tree.py` builds the whole
+   scene procedurally (no hand-modeling, no asset downloads) and exports `scene.glb`.
+2. **Export** — `export_format='GLB', export_apply=True, export_yup=True`, with a defensive
+   `io_scene_gltf2` enable on failure. The script prints poly count + file size as proof.
+3. **Serve** — Vite dev server on `0.0.0.0:5173`; the viewer auto-loads
+   `public/models/scene.glb`. Swap the file, reload, done.
+4. **Interact** — raycast tap → HUD + highlight; orbit/pinch via OrbitControls; auto-spin toggle.
 
 ## What's in the scene
-- **7-tier pine tree** — cones displaced with Perlin noise for organic, drooping branch rims
-- **Gold star topper** — extruded five-point star, oriented toward the web camera (glTF is
-  Y-up: a three.js camera at `(x, y, z)` is blender `(x, −z, y)` — aiming at raw coords
-  renders the star edge-on)
-- **12 ornaments** (Ruby → Copper) — ray-cast onto the *actual displaced foliage* so they sit
-  in the needles instead of floating
-- **70 fairy lights** merged into one mesh (draw-call friendly, excluded from shadow casting)
-- **Gold tinsel garland**, **5 wrapped gifts**, **tree skirt**, **snow ground**
-- Every interactive object is **named in Blender** — names survive export and drive the
-  tap-to-select HUD
 
-## Lighting (verified night rig)
-- **Night HDRI** (Poly Haven, CC0 — `public/textures/night.hdr`) through PMREM. glTF carries
-  no world lighting; the environment map *is* the ambient + reflection source.
-- **Warm key** (shadow-casting, normalBias-tuned) + **cool spot rim** from opposite the camera
-  (a directional rim floods the ground; a spot keeps it localized) + **warm practical**
-  pooling on the snow + star accent.
-- **HDR threshold bloom**: EffectComposer on an explicit `HalfFloatType` render target,
-  `UnrealBloomPass(strength 0.35, radius 0.3, threshold 1.0)` — only true emitters glow.
-- ACES tone mapping; night-snow albedo kept dark-cool (near-white albedo reads as a daylight
-  studio floor and kills the mood).
+- **7-tier pine tree** — cones subdivided and displaced with layered Perlin noise
+  (broad lobes + fine needle clusters), rims drooped like real branch tips; darker at the
+  base, sunlit green toward the top
+- **Gold star topper** — extruded five-point star, emissive, facing the default camera
+- **12 ornaments** — Ruby, Gold, Silver, Emerald, Sapphire, Amethyst, Pearl, Onyx, Topaz,
+  Opal, Jade, Copper (glossy dielectric → full-metal PBR range)
+- **70 fairy lights** — warm emissive bulbs merged into ONE mesh (draw-call friendly;
+  excluded from shadow casting so they don't speckle the shadow map)
+- **Gold tinsel garland** — spiral curve hugging the foliage envelope, baked to mesh
+- **5 wrapped gifts** — Crimson, Ice Blue, Emerald, Violet, Kraft; ribbon crosses + bows
+- **Tree skirt & snow ground** — snow kept dark-cool (see Lighting)
 
-## Mobile / iOS notes
-- Phones default to a **lite path** (direct render, no composer): HalfFloat + MSAA render
-  targets are a known iOS-WebGL framebuffer-incomplete risk → whole-screen black.
-- **`?bloom=1`** opts a phone into half-res bloom (MSAA off).
-- **Boot log** (bottom-right panel) timestamps every startup stage — html → module → HDRI →
-  GLB (with %) → first frame — with stall watchdogs and red error lines. It's an inline
-  script, so it works even if the ES module never loads.
-- `Cache-Control: no-store` on every response (Vite plugin in `vite.config.js`) — Safari
-  caches aggressively and stale modules masquerade as broken fixes.
+## Lighting rig (the part that makes it a night scene)
 
-## Run it
+glTF carries **no world lighting** — the environment map is set viewer-side and *is* the
+ambient + reflection source. On top of it, a four-light rig:
+
+| Light | Type | Values | Role |
+|---|---|---|---|
+| night HDRI | `scene.environment` (PMREM) | Poly Haven CC0, intensity 0.75 | ambient + reflections; stars glint in chrome/glass |
+| key | DirectionalLight `0xffd2a0` | 1.2, shadows (2048², normalBias 0.03) | warm form + cast shadows |
+| rim | SpotLight `0x7fa8ff` | 800 cd, cone 0.5, penumbra 0.6 | cool edge from opposite the camera — a *spot*, because a directional rim floods the whole ground |
+| practical | PointLight `0xffb46b` | 16 cd, decay 2, y≈0.8 | warm campfire pool on the snow |
+| accent | PointLight `0xffd9a0` | 3 cd | shimmer under the star |
+
+**Glow = HDR threshold bloom.** `EffectComposer` on an explicit `HalfFloatType` render
+target (8-bit buffers clamp emissives > 1 before bloom ever sees them), then
+`UnrealBloomPass(strength 0.35, radius 0.3, threshold 1.0)` — only true emitters (bulbs,
+star) bloom; lit surfaces never. ACES tone mapping throughout.
+
+**Night snow:** albedo ~(0.09, 0.12, 0.20), not near-white. Bright albedo + any key light
+reads as a daylight studio floor and instantly kills a night mood.
+
+## Mobile / iOS
+
+- Phones default to a **lite path**: direct `renderer.render`, no composer. HalfFloat +
+  MSAA render targets are a known iOS-WebGL framebuffer-incomplete risk → whole-screen
+  black. (This exact class of bug bit the sibling
+  [xmas-tree-demo](https://github.com/raymondlo84/xmas-tree-demo) project; its lite path is
+  the proven pattern.)
+- **`?bloom=1`** opts a phone into bloom: half-res `UnrealBloomPass`, MSAA off.
+- **Viewport resync** on `resize` + `orientationchange` + `visualViewport.resize` +
+  `ResizeObserver` with same-size short-circuit — Safari's toolbar collapse changes the
+  visual viewport without firing `window.resize`, which otherwise leaves black bands.
+- **`Cache-Control: no-store`** on every response (Vite plugin) — Safari caches
+  aggressively and a stale module masquerades as a broken fix.
+
+## Boot log (self-diagnosing page)
+
+An inline script in `index.html` owns a small log panel (bottom-right) — it works even if
+the ES module never loads. `?nolog` hides it.
+
+```
+0ms    html parsed                  ← page arrived
+53ms   three r187 · mobile → lite   ← module loaded, renderer OK, tier decided
+76ms   hdri: fetching…
+83ms   glb: fetching…  (25/50/75% + overlay counter)
+87ms   first frame rendered         ← GPU drew something
+579ms  glb: ok — 55 objects         ← scene arrived
+```
+
+Stall watchdogs fire red lines if HDRI (>8 s) or GLB (>15 s) hang; a 6 s watchdog reports
+"no first frame" (shader/render stall); `window.onerror`, unhandledrejection and
+`webglcontextlost` all land in the log verbatim. **Where it stops tells you what broke.**
+
+## Quick start
 
 ```bash
 npm install
-npm run dev       # http://localhost:5173 — binds 0.0.0.0, reachable on your tailnet
+npm run dev        # http://localhost:5173 — binds 0.0.0.0, reachable on your tailnet
 ```
 
 ## Regenerate the scene
@@ -58,16 +116,40 @@ blender --background --python tools/make_xmas_tree.py
 # overwrites public/models/scene.glb — the viewer picks it up on reload
 ```
 
-Tested with Blender 4.0.2 (headless). `tools/make_scene.py` is the earlier gallery demo,
-superseded by the Christmas scene.
+Tested headless on Blender 4.0.2 (arm64). `tools/make_scene.py` is the earlier gallery demo
+(Suzanne + primitives), superseded by the Christmas scene but kept as a minimal recipe
+reference.
 
-## Layout
+## Project layout
 
 ```
-index.html                    page shell + inline boot log
-src/main.js                   viewer: light rig, bloom, tap interaction, iOS resize resync
+index.html                    page shell + inline boot log + HUD
+src/main.js                   viewer: light rig, bloom, tap interaction, iOS resync
 tools/make_xmas_tree.py       headless bpy scene generator (the real one)
 tools/make_scene.py           first gallery demo (historical)
-public/models/scene.glb       exported scene — 55 named objects
-public/textures/night.hdr     Poly Haven "satara night", CC0
+public/models/scene.glb       exported scene — 55 named objects, 80K polys
+public/textures/night.hdr     Poly Haven "satara night" 1k, CC0
+vite.config.js                dev server + no-store cache plugin
+docs/screenshots/             README imagery (captured from the live viewer)
 ```
+
+## Pitfalls this project paid for (so you don't have to)
+
+- **glTF is Y-up** — blender `(x,y,z)` → three `(x,z,−y)`; convert camera coords before
+  orienting anything in Blender (the star spike bug).
+- **Bright IBL washes out metals** — metallic ≈ 1.0 under studio IBL reads cream, not gold;
+  keep metallic ≤ 0.6 / roughness ≥ 0.4 with a deeper base color.
+- **ACES desaturates hot emissives** — strength > ~4 blows to white and loses hue; keep
+  1.5–2.5 and deepen the emissive color instead.
+- **Small emissive props need real-world scale** — a 0.34-radius star blobs at wide-shot
+  distance; 0.52 reads as a star.
+- **No coplanar faces** — props get lifted ~1 cm off the ground or they z-fight.
+- **Raycast, don't estimate** — placement on noise-displaced surfaces must use the actual
+  hit point + normal, with a fresh depsgraph per cast.
+- **Freeze auto-rotate before screenshot/tap tests** — the camera moves between projection
+  and raycast and "fails" tests that actually pass.
+
+## Credits
+
+- Night HDRI: [Poly Haven](https://polyhaven.com) — CC0, no attribution required
+- Suzanne: the Blender monkey, by the Blender Foundation
