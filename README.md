@@ -1,12 +1,36 @@
-# Blender → Web: Interactive Christmas Scene
+# Blender → Web: Interactive Holiday Scenes
+
+Two procedural scenes **modeled in Blender**, exported as **glTF**, and rendered in the browser
+with **three.js** — orbit, tap, and a night-lighting rig does the rest. Both verified on iPhone
+over Tailscale. **Blender 4.0.2 (headless) · three.js r187 · Vite 8.4.4**
+
+## ❄ Snow Globe — "Journey Home for the Holidays"
+
+A Thomas Kinkade–style light-up holiday snow globe: oval wood base with an engraved gold plaque,
+a glass dome over a lit village (church steeple + cottages), a running green/red steam train on a
+track that ducks through wreathed tunnel portals, snowman, fence, frozen stream, and soft snow
+that **swirls when you shake it**.
+
+![Snow globe](docs/screenshots/sg_hero.jpg)
+
+| | |
+|---|---|
+| ![Plaque](docs/screenshots/sg_plaque.jpg) | ![Train](docs/screenshots/sg_train.jpg) |
+| **Engraved plaque** — legible up close | **The train runs** — four glTF groups animated along the track ellipse web-side |
+| ![Mobile](docs/screenshots/sg_mobile.jpg) | **Interactions** — drag to orbit · pinch to zoom · **tap** the village · **double-tap** or ❄ to shake · **lights** toggles the interior glow |
+
+**How it works:** `tools/make_snow_globe.py` (headless bpy) → `public/models/snow-globe.glb`
+(124 meshes); viewer `src/snowglobe.js` + `snowglobe.html` (multi-page Vite build). The snow
+swirl is a vertex-shader injection seeded per-flake via `COLOR_0` — one uniform seed per flake so
+each translates rigidly instead of tearing apart; dome/star/finial wobble on shake; the cool rim
+light sits top-down so it edges the glass without raking the snow into a bloom flare.
+
+## 🎄 Christmas Tree Scene
 
 ![Hero](docs/screenshots/hero.jpg)
 
-A procedural Christmas tree **modeled in Blender**, exported as **glTF**, and rendered in the
-browser with **three.js** — orbit it, tap the objects, and watch a night-lighting rig do the
-rest. Verified working on iPhone over Tailscale.
-
-**Blender 4.0.2 (headless) · three.js r187 · Vite 8.4.4 · 55 named objects · 80K polygons · 2.6 MB GLB**
+A procedural Christmas tree with a verified night-lighting rig — 55 named objects, 80K polygons,
+2.6 MB GLB.
 
 ## Gallery
 

@@ -3,7 +3,12 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   server: { host: true, port: 5173 },   // host:true => reachable on tailnet (0.0.0.0)
   preview: { host: true, port: 4173 },
-  build: { target: 'esnext' },
+  build: {
+    target: 'esnext',
+    rollupOptions: {
+      input: { main: 'index.html', globe: 'snowglobe.html' },
+    },
+  },
   plugins: [
     {
       // iOS Safari caches aggressively — no-store everywhere so fixes reach the phone
