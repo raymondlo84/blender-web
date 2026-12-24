@@ -1,7 +1,7 @@
 # Blender → Web: Interactive Holiday Scenes
 
-Two procedural scenes **modeled in Blender**, exported as **glTF**, and rendered in the browser
-with **three.js** — orbit, tap, and a night-lighting rig does the rest. Both verified on iPhone
+Three procedural scenes **modeled in Blender**, exported as **glTF**, and rendered in the browser
+with **three.js** — orbit, tap, and a night-lighting rig does the rest. All verified on iPhone
 over Tailscale. **Blender 4.0.2 (headless) · three.js r187 · Vite 8.4.4**
 
 ## ❄ Snow Globe — "Journey Home for the Holidays"
@@ -24,6 +24,43 @@ that **swirls when you shake it**.
 swirl is a vertex-shader injection seeded per-flake via `COLOR_0` — one uniform seed per flake so
 each translates rigidly instead of tearing apart; dome/star/finial wobble on shake; the cool rim
 light sits top-down so it edges the glass without raking the snow into a bloom flare.
+
+## 🎀 Glass Ornament — "Happy Holidays 2026"
+
+A retail product photo reconstructed in 3D: a clear teardrop/onion blown-glass bell with a red
+velvet bow at the neck (hanger loop threaded through the mouth, two V-cut tails draping over the
+shoulders), a full-wrap green print band reading **HAPPY HOLIDAYS** in red serif with **2026** in
+green below it, and an interior diorama — snow fill, a green trolley on red spoked wheels with a
+Santa-hatted mouse figure, gifts and a sack, three lanterns hung from a wire (teal cage lantern
+with candle, red square lantern, oil lamp) and poinsettia clusters.
+
+| | |
+|---|---|
+| ![Ornament hero](docs/screenshots/orn_hero.jpg) | ![Ornament interior](docs/screenshots/orn_close.jpg) |
+| **Hero** — Cycles transmission glass, printed band facing camera | **Interior close-up** — trolley, figure, "2026" print through the glass |
+
+**How it works:** `tools/make_ornament_textures.py` (system python3 + PIL) draws the print-band
+texture — banner green/red are *sampled from the reference photo* — then `tools/make_ornament.py`
+(headless bpy) revolves the glass profile, sweeps every ribbon piece as a rectangular-section
+strip along Catmull-Rom paths (V-cut tail ends included), and exports
+`public/models/ornament.glb` (111 named meshes, ~36K polys, ~1.6 MB). Viewer:
+`src/ornament.js` + `ornament.html`.
+
+**Two glass recipes, one model:** Cycles renders with real transmission (IOR 1.45, solidified
+walls, refractive caustics ON so the key light actually reaches the diorama); the GLB export
+swaps in this project's proven alpha-blend single-shell glass (viewer raises opacity 0.12 +
+envMapIntensity 2.5) so it stays cheap on iPhone.
+
+**Pitfalls it paid for:**
+
+- **Caustics off → black interior.** Glass then casts hard shadows over everything inside.
+  `caustics_refractive = True` *and* `visible_shadow = False` on shell/decal together give a
+  cleanly lit diorama.
+- **`primitive_cube_add(size=1)` + `scale` = scale is the FULL dimension**, not half-extent —
+  stack props on a computed "box top" and they hover. (The floating-figure bug.)
+- **No OIDN denoiser in this Blender build** (empty enum) — raise samples (512) instead.
+- **CUDA kernels fail to compile on GB10 + Blender 4.0** (SM121 too new for its kernel source) —
+  render on the 20-core CPU; ~5 min per 1200×1600 shot.
 
 ## 🎄 Christmas Tree Scene
 
@@ -49,6 +86,11 @@ tools/make_xmas_tree.py      →   public/models/scene.glb   →   src/main.js
   noise-displaced tiers            80K polys · 2.6 MB           HDRI env + 4-light rig
   raycast-placed ornaments         Y-up coordinate fix          HDR threshold bloom
   named for the click HUD                                 iOS-safe mobile path
+
+tools/make_ornament_textures.py → public/textures/ornament_decal.png
+tools/make_ornament.py          → public/models/ornament.glb → src/ornament.js
+  lathe + ribbon sweeps            36K polys · 1.6 MB           alpha-glass web recipe
+  Cycles transmission render       photo-sampled print band     orbit + tap HUD
 ```
 
 1. **Generate** — `blender --background --python tools/make_xmas_tree.py` builds the whole
@@ -151,8 +193,12 @@ index.html                    page shell + inline boot log + HUD
 src/main.js                   viewer: light rig, bloom, tap interaction, iOS resync
 tools/make_xmas_tree.py       headless bpy scene generator (the real one)
 tools/make_scene.py           first gallery demo (historical)
+tools/make_ornament.py        headless bpy glass-ornament generator + Cycles renders
+tools/make_ornament_textures.py  PIL print-band texture (colors sampled from the photo)
 public/models/scene.glb       exported scene — 55 named objects, 80K polys
+public/models/ornament.glb    glass ornament — 111 named meshes
 public/textures/night.hdr     Poly Haven "satara night" 1k, CC0
+public/textures/ornament_decal.png  print band + 2026 decal (RGBA)
 vite.config.js                dev server + no-store cache plugin
 docs/screenshots/             README imagery (captured from the live viewer)
 ```

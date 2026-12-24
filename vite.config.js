@@ -6,7 +6,7 @@ export default defineConfig({
   build: {
     target: 'esnext',
     rollupOptions: {
-      input: { main: 'index.html', globe: 'snowglobe.html' },
+      input: { main: 'index.html', globe: 'snowglobe.html', ornament: 'ornament.html' },
     },
   },
   plugins: [
