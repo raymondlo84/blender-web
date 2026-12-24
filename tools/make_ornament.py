@@ -326,7 +326,18 @@ def tor(name, R, r, loc, material, rot=(0, 0, 0)):
 trolley = box("Trolley Body", (0, 0, 1.27), (0.62, 0.30, 0.18), M["trolley"])
 bv = trolley.modifiers.new("Bevel", 'BEVEL'); bv.width = 0.045; bv.segments = 3
 
+# fact-check additions (f_011 "green body with a white/cream band", f_040 "red trim +
+# red stack/chimney piece at the rear")
+M["cream"] = mat("Cream", (0.92, 0.88, 0.78), rough=0.5)
+box("Trolley Cream Band L", (0, -0.155, 1.27), (0.60, 0.02, 0.07), M["cream"])
+box("Trolley Cream Band R", (0, 0.155, 1.27), (0.60, 0.02, 0.07), M["cream"])
+box("Trolley Red Trim", (0, 0, 1.365), (0.63, 0.31, 0.03), M["wheel"])
+cyl("Trolley Stack", 0.045, 0.20, (-0.24, -0.09, 1.46), M["wheel"], verts=12)
+cyl("Trolley Stack Cap", 0.062, 0.035, (-0.24, -0.09, 1.575), M["wheel"], verts=12)
+
 cyl("Axle", 0.028, 0.78, (0, 0, 1.04), M["axle"], rot=(math.pi / 2, 0, 0))
+box("Axle Bracket L", (0, -0.10, 1.11), (0.05, 0.03, 0.14), M["axle"])
+box("Axle Bracket R", (0, 0.10, 1.11), (0.05, 0.03, 0.14), M["axle"])
 for wx in (-0.44, 0.44):
     for wy in (-0.36, 0.36):
         tag = f"{'F' if wx < 0 else 'R'}{'L' if wy < 0 else 'R'}"
@@ -339,16 +350,16 @@ for wx in (-0.44, 0.44):
             sp.rotation_mode = 'QUATERNION'
             sp.rotation_quaternion = d.to_track_quat('Z', 'Y')
 
-# gifts (body top = 1.36; cube scale = full dimensions)
-box("Gift Red", (-0.40, 0.05, 1.415), (0.13, 0.13, 0.11), M["gift_red"], rot=(0, 0, 0.4))
-box("Gift Red Ribbon A", (-0.40, 0.05, 1.42), (0.135, 0.028, 0.115), M["ribbon_gold"], rot=(0, 0, 0.4))
-box("Gift Red Ribbon B", (-0.40, 0.05, 1.42), (0.028, 0.135, 0.115), M["ribbon_gold"], rot=(0, 0, 0.4))
+# gifts — red one rests on the open snow at front-left (clear of wheel silhouette)
+box("Gift Red", (-0.75, 0.15, 0.905), (0.13, 0.13, 0.11), M["gift_red"], rot=(0, 0, 0.4))
+box("Gift Red Ribbon A", (-0.75, 0.15, 0.91), (0.135, 0.028, 0.115), M["ribbon_gold"], rot=(0, 0, 0.4))
+box("Gift Red Ribbon B", (-0.75, 0.15, 0.91), (0.028, 0.135, 0.115), M["ribbon_gold"], rot=(0, 0, 0.4))
 box("Gift Green", (0.16, -0.16, 1.40), (0.09, 0.09, 0.08), M["gift_green"], rot=(0, 0, -0.3))
 box("Gift Green Ribbon", (0.16, -0.16, 1.405), (0.095, 0.022, 0.085), M["ribbon_white"], rot=(0, 0, -0.3))
 
 # sack
-sph("Sack", 0.15, (0.38, 0.04, 1.50), M["sack"], scale=(1, 0.85, 1.05))
-tor("Sack Neck", 0.05, 0.018, (0.38, 0.04, 1.625), mat("Sack Neck Dark", (0.42, 0.05, 0.06), rough=0.6))
+sph("Sack", 0.13, (0.32, 0.05, 1.49), M["sack"], scale=(1, 0.85, 1.05))
+tor("Sack Neck", 0.045, 0.016, (0.32, 0.05, 1.60), mat("Sack Neck Dark", (0.42, 0.05, 0.06), rough=0.6))
 
 # figure: Santa-hat mouse driver (stands on body top 1.36)
 fx = 0.0
@@ -367,61 +378,36 @@ finish(bpy.context.object, "Figure Hat", M["coat"], smooth=True)
 tor("Figure Hat Brim", 0.088, 0.026, (fx, 0.01, 1.665), M["ribbon_white"], rot=(-0.31, 0, 0))
 sph("Figure Pompom", 0.038, (fx, 0.038, 1.821), M["ribbon_white"])
 
-# ---------------------------------------------------------------- interior: wire + three lanterns
-wire_ctrl = [Vector((-2.30, 0.12, 5.05)), Vector((-1.15, 0.0, 4.90)), Vector((0.0, -0.08, 4.85)),
-             Vector((1.15, 0.0, 4.90)), Vector((2.30, 0.12, 5.05))]
-wire_pts = catmull_open(wire_ctrl, per=12)
-cu = bpy.data.curves.new("WireCurve", 'CURVE')
-cu.dimensions = '3D'
-sp = cu.splines.new('POLY')
-sp.points.add(len(wire_pts) - 1)
-for i, P in enumerate(wire_pts):
-    sp.points[i].co = (P.x, P.y, P.z, 1)
-cu.bevel_depth = 0.014
-cu.bevel_resolution = 2
-cu.use_fill_caps = True
-wobj = bpy.data.objects.new("WireCurve", cu)
-COLL.objects.link(wobj)
-deps = bpy.context.evaluated_depsgraph_get()
-wme = bpy.data.meshes.new_from_object(wobj.evaluated_get(deps))
-wire = bpy.data.objects.new("Interior Wire", wme)
-COLL.objects.link(wire)
-wire.data.materials.append(M["wire"])
-bpy.data.objects.remove(wobj)
+# second small figure in red with a red hat, behind the driver (f_011, f_014)
+cyl("Figure2 Torso", 0.065, 0.12, (-0.20, 0.095, 1.42), M["sack"], verts=12)
+sph("Figure2 Head", 0.055, (-0.20, 0.095, 1.505), M["tan"])
+bpy.ops.mesh.primitive_cone_add(radius1=0.065, radius2=0.01, depth=0.11,
+                                location=(-0.20, 0.10, 1.575), rotation=(-0.2, 0, 0), vertices=12)
+finish(bpy.context.object, "Figure2 Hat", M["sack"], smooth=True)
 
-# lantern 1 — teal cage lantern (x=-1.25)
-LX, LY = -1.25, 0.02
-cyl("L1 Hook", 0.012, 0.33, (LX, LY, 4.735), M["hook"], verts=8)
-sph("L1 Dome", 0.185, (LX, LY, 4.44), M["teal"], scale=(1, 1, 0.72))
-for k in range(6):
-    a = k * math.pi / 3.0
-    cyl(f"L1 Bar {k}", 0.011, 0.40, (LX + 0.15 * math.cos(a), LY + 0.15 * math.sin(a), 4.12), M["teal"], verts=8)
-tor("L1 Ring Top", 0.155, 0.013, (LX, LY, 4.26), M["teal"])
-tor("L1 Ring Bottom", 0.155, 0.013, (LX, LY, 3.98), M["teal"])
-cyl("L1 Base", 0.165, 0.05, (LX, LY, 3.90), M["teal"], verts=20)
-sph("L1 Base Finial", 0.03, (LX, LY, 3.86), M["teal"])
-cyl("L1 Candle", 0.05, 0.12, (LX, LY, 4.05), M["lwhite"], verts=12)
-sph("L1 Flame", 0.025, (LX, LY, 4.13), M["flame_o"], scale=(1, 1, 1.5))
-
-# lantern 2 — red square lantern (x=0.05)
-LX, LY = 0.05, -0.02
-cyl("L2 Hook", 0.012, 0.28, (LX, LY, 4.72), M["hook"], verts=8)
-box("L2 Top Plate", (LX, LY, 4.545), (0.19, 0.19, 0.022), M["lred"])
-box("L2 Body", (LX, LY, 4.38), (0.165, 0.165, 0.30), M["lred"])
-box("L2 Bottom Plate", (LX, LY, 4.215), (0.19, 0.19, 0.022), M["lred"])
-tor("L2 Handle", 0.085, 0.013, (LX, LY, 4.62), M["leaf"], rot=(math.pi / 2, 0, 0))
-cyl("L2 White Panel", 0.06, 0.018, (LX, LY - 0.082, 4.38), M["lwhite"], rot=(math.pi / 2, 0, 0), verts=24)
-
-# lantern 3 — oil lamp (x=1.30)
-LX, LY = 1.30, 0.0
-cyl("L3 Hook", 0.012, 0.26, (LX, LY, 4.73), M["hook"], verts=8)
-tor("L3 Ring", 0.05, 0.011, (LX, LY, 4.64), M["lred"], rot=(math.pi / 2, 0, 0))
-bpy.ops.mesh.primitive_cone_add(radius1=0.075, radius2=0.02, depth=0.09,
-                                location=(LX, LY, 4.565), vertices=16)
-finish(bpy.context.object, "L3 Cap", M["lred"], smooth=True)
-sph("L3 Body", 0.155, (LX, LY, 4.40), M["lwhite"], scale=(1, 0.85, 1.12))
-cyl("L3 Base", 0.10, 0.055, (LX, LY, 4.245), M["lred"], verts=16)
-sph("L3 Flame", 0.042, (LX, LY - 0.135, 4.42), M["flame_r"], scale=(1, 0.45, 1.55))
+# ---------------------------------------------------------------- printed lantern row
+# Fact-check (photo: "flat graphic decals" on a printed string; f_014 "illustrations",
+# f_040 "printed icons", f_024 "illustrated motifs"): the lanterns are PRINTED on the
+# glass, not 3D objects — second decal shell on the shoulder with a PIL-drawn icon row.
+TEX_LAN = os.path.join(ROOT, "public/textures/ornament_lanterns.png")
+LZ0, LZ1 = 3.75, 5.15
+lant_prof = [(r_at(LZ0 + i * (LZ1 - LZ0) / 20.0) + 0.05, LZ0 + i * (LZ1 - LZ0) / 20.0)
+             for i in range(21)]
+lant = revolve("Lantern Row", lant_prof, N=96, uv=True, smooth=True)
+M["lant"] = bpy.data.materials.new("Lantern Row Print")
+M["lant"].use_nodes = True
+_nt2 = M["lant"].node_tree
+_b2 = _nt2.nodes["Principled BSDF"]
+_tex2 = _nt2.nodes.new("ShaderNodeTexImage")
+_tex2.image = bpy.data.images.load(TEX_LAN)
+_tex2.location = (-420, 0)
+_nt2.links.new(_tex2.outputs["Color"], _b2.inputs["Base Color"])
+_nt2.links.new(_tex2.outputs["Alpha"], _b2.inputs["Alpha"])
+_b2.inputs["Roughness"].default_value = 0.4
+M["lant"].blend_method = 'BLEND'
+M["lant"].use_backface_culling = True
+lant.data.materials.append(M["lant"])
+lant.visible_shadow = False
 
 # ---------------------------------------------------------------- interior: poinsettias
 for cx, cy in ((1.05, -0.40), (-1.10, 0.35)):

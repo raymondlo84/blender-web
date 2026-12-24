@@ -27,23 +27,29 @@ light sits top-down so it edges the glass without raking the snow into a bloom f
 
 ## 🎀 Glass Ornament — "Happy Holidays 2026"
 
-A retail product photo reconstructed in 3D: a clear teardrop/onion blown-glass bell with a red
-velvet bow at the neck (hanger loop threaded through the mouth, two V-cut tails draping over the
-shoulders), a full-wrap green print band reading **HAPPY HOLIDAYS** in red serif with **2026** in
-green below it, and an interior diorama — snow fill, a green trolley on red spoked wheels with a
-Santa-hatted mouse figure, gifts and a sack, three lanterns hung from a wire (teal cage lantern
-with candle, red square lantern, oil lamp) and poinsettia clusters.
+A retail product photo reconstructed in 3D, then **fact-checked frame-by-frame against the
+customer video** (16 sharp-frame passes + photo tie-breaks): a clear teardrop/onion blown-glass
+bell with a red velvet bow at the neck (no metal cap — ribbon tied directly on the glass; hanger
+loop threaded through the mouth, two V-cut tails draping over the shoulders), a full-wrap green
+print band reading **HAPPY HOLIDAYS** in red serif with **2026** in green *below* it on the clear
+glass (video frames disagreed on this — the sharp photo settled it), and a **printed** row of
+lantern motifs on a thin line across the shoulder (teal cage lantern, red square lantern with
+white panel, oil lamp, red tag — flat decals per the photo, not 3D objects). The interior is a
+molded 3D diorama: snow fill, a green trolley with cream side band, red trim and rear stack, on
+red spoked wheels — a Santa-hatted mouse figure driving, a second red figure behind, gifts and a
+sack — plus poinsettia clusters.
 
 | | |
 |---|---|
 | ![Ornament hero](docs/screenshots/orn_hero.jpg) | ![Ornament interior](docs/screenshots/orn_close.jpg) |
 | **Hero** — Cycles transmission glass, printed band facing camera | **Interior close-up** — trolley, figure, "2026" print through the glass |
 
-**How it works:** `tools/make_ornament_textures.py` (system python3 + PIL) draws the print-band
-texture — banner green/red are *sampled from the reference photo* — then `tools/make_ornament.py`
+**How it works:** `tools/make_ornament_textures.py` (system python3 + PIL) draws two print
+textures — the band + "2026" decal (banner green/red *sampled from the reference photo*) and the
+shoulder lantern-row icons — then `tools/make_ornament.py`
 (headless bpy) revolves the glass profile, sweeps every ribbon piece as a rectangular-section
 strip along Catmull-Rom paths (V-cut tail ends included), and exports
-`public/models/ornament.glb` (111 named meshes, ~36K polys, ~1.6 MB). Viewer:
+`public/models/ornament.glb` (95 named meshes, ~35K polys, ~1.6 MB). Viewer:
 `src/ornament.js` + `ornament.html`.
 
 **Two glass recipes, one model:** Cycles renders with real transmission (IOR 1.45, solidified
@@ -196,9 +202,10 @@ tools/make_scene.py           first gallery demo (historical)
 tools/make_ornament.py        headless bpy glass-ornament generator + Cycles renders
 tools/make_ornament_textures.py  PIL print-band texture (colors sampled from the photo)
 public/models/scene.glb       exported scene — 55 named objects, 80K polys
-public/models/ornament.glb    glass ornament — 111 named meshes
+public/models/ornament.glb    glass ornament — 95 named meshes
 public/textures/night.hdr     Poly Haven "satara night" 1k, CC0
 public/textures/ornament_decal.png  print band + 2026 decal (RGBA)
+public/textures/ornament_lanterns.png  printed lantern-row icons (RGBA)
 vite.config.js                dev server + no-store cache plugin
 docs/screenshots/             README imagery (captured from the live viewer)
 ```

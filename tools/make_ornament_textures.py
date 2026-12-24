@@ -12,10 +12,11 @@ Banner/2026 green + red are sampled from the reference photo when available,
 with fixed fallbacks. UV mapping: shell spans z 0.55..3.35 cm; v=0 at z=0.55 (bottom),
 v=1 at z=3.35 (top). PIL row 0 = top = v 1.
 """
-import os
+import os, math
 from PIL import Image, ImageDraw, ImageFont
 
 OUT = os.path.expanduser("~/projects/blender-web/public/textures/ornament_decal.png")
+OUT_LANTERNS = os.path.expanduser("~/projects/blender-web/public/textures/ornament_lanterns.png")
 PHOTO = os.path.expanduser(
     "~/.hermes/profiles/raymond/cache/documents/native-inputs/"
     "2ce52327d569a03f12c3ca8bc4be12a846700171a04c248c66eecc4c014c53e5/upload_jc_k6fu0.jpeg")
@@ -130,6 +131,94 @@ def main():
     os.makedirs(os.path.dirname(OUT), exist_ok=True)
     img.save(OUT)
     print("wrote", OUT, os.path.getsize(OUT), "bytes")
+    make_lantern_row()
+
+
+def make_lantern_row():
+    """Printed lantern row: thin dark line with three lantern motifs + red tag,
+    hanging from the line — flat decals per the photo/video fact-check."""
+    W, H = 4096, 384
+    LZ0, LZ1 = 3.75, 5.15      # shell z-range on the shoulder
+    LINE_Z = 4.95
+    TEAL = (58, 138, 122, 255)
+    RED = (172, 44, 38, 255)
+    WHITE = (238, 235, 226, 255)
+    DARK = (70, 45, 42, 255)
+    GREEN = (96, 150, 104, 255)
+    ORANGE = (226, 130, 40, 255)
+
+    img = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(img)
+
+    def v_to_y(v):
+        return (1.0 - v) * H
+
+    line_y = v_to_y((LINE_Z - LZ0) / (LZ1 - LZ0))
+    sag = 10.0
+
+    def line_at(x):
+        return line_y + sag * math.sin(math.pi * x / W)
+
+    # sagging printed line, full wrap
+    pts = [(x, line_at(x)) for x in range(0, W + 1, 8)]
+    d.line(pts, fill=DARK, width=4)
+
+    # ---- icon canvases (drawn natural-aspect, pasted pre-stretched) ----
+    def cage_lantern():
+        c = Image.new("RGBA", (140, 207), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(c)
+        cd.ellipse([58, 2, 82, 26], outline=DARK, width=5)                 # hook ring
+        cd.pieslice([30, 18, 110, 78], 180, 360, fill=TEAL, outline=DARK)  # dome
+        cd.ellipse([64, 8, 76, 20], fill=DARK)                             # finial
+        for x in (44, 62, 80, 98):                                         # cage bars
+            cd.line([(x, 62), (x, 150)], fill=TEAL, width=6)
+        cd.line([(36, 84), (104, 84)], fill=TEAL, width=5)                 # rings
+        cd.line([(36, 130), (104, 130)], fill=TEAL, width=5)
+        cd.polygon([(34, 150), (106, 150), (94, 172), (46, 172)], fill=TEAL, outline=DARK)  # base
+        cd.rectangle([62, 100, 78, 148], fill=WHITE)                       # candle
+        cd.ellipse([64, 88, 76, 104], fill=ORANGE)                         # flame
+        return c
+
+    def square_lantern():
+        c = Image.new("RGBA", (140, 207), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(c)
+        cd.arc([46, 4, 94, 52], 180, 360, fill=GREEN, width=6)             # handle
+        cd.rectangle([30, 48, 110, 66], fill=RED, outline=DARK)            # top plate
+        cd.rectangle([38, 66, 102, 158], fill=RED, outline=DARK)           # body
+        cd.ellipse([52, 88, 88, 124], fill=WHITE, outline=DARK, width=3)   # white panel
+        cd.rectangle([30, 158, 110, 176], fill=RED, outline=DARK)          # bottom plate
+        cd.ellipse([62, 180, 78, 196], fill=ORANGE)                        # flame below? keep as finial dot
+        return c
+
+    def oil_lamp():
+        c = Image.new("RGBA", (140, 207), (0, 0, 0, 0))
+        cd = ImageDraw.Draw(c)
+        cd.ellipse([58, 2, 82, 26], outline=RED, width=5)                  # ring
+        cd.polygon([(52, 40), (88, 40), (80, 24), (60, 24)], fill=RED, outline=DARK)  # cap
+        cd.ellipse([34, 44, 106, 150], fill=WHITE, outline=DARK, width=4)  # globe
+        cd.polygon([(48, 150), (92, 150), (84, 172), (56, 172)], fill=RED, outline=DARK)  # base
+        cd.ellipse([62, 74, 78, 118], fill=RED)                            # flame emblem
+        cd.ellipse([66, 62, 74, 80], fill=RED)
+        return c
+
+    # paste three lanterns centered on the front (u=0.75), hung from the line
+    ICON_W, ICON_H = 96, 170
+    cx0 = int(W * 0.75)
+    for icon, dx in ((cage_lantern(), -160), (square_lantern(), 0), (oil_lamp(), 160)):
+        scaled = icon.resize((ICON_W, ICON_H), Image.LANCZOS)
+        x = cx0 + dx - ICON_W // 2
+        y = int(line_at(cx0 + dx)) + 4
+        img.paste(scaled, (x, y), scaled)
+
+    # small red tag hanging from the line (f_028: "small red tag/flag")
+    tx = cx0 + 340
+    ty = int(line_at(tx))
+    d.line([(tx, ty), (tx, ty + 14)], fill=DARK, width=3)
+    d.rounded_rectangle([tx - 13, ty + 14, tx + 13, ty + 46], radius=4, fill=RED, outline=DARK, width=3)
+
+    os.makedirs(os.path.dirname(OUT_LANTERNS), exist_ok=True)
+    img.save(OUT_LANTERNS)
+    print("wrote", OUT_LANTERNS, os.path.getsize(OUT_LANTERNS), "bytes")
 
 
 if __name__ == "__main__":
