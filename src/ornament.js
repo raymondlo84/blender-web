@@ -25,9 +25,9 @@ scene.background = new THREE.Color(0x0a0c12);
 
 const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 200);
 // glTF is Y-up: blender (x,y,z) → three (x,z,−y). Banner faces blender −Y → three +Z.
-// LOW default angle (y 1.9 < band bottom 1.95): the sight-line to the interior train
-// crosses the glass below the opaque band, so the train reads on first load.
-camera.position.set(0, 1.9, 14.2);
+// Low-front angle: the band sits LOW now (glTF y 1.3-2.4), so the sight-line to the
+// train (y 2.3-5.2) crosses the glass ABOVE the band — full train on first load.
+camera.position.set(0, 2.6, 14.2);
 
 // ---------- environment: studio room IBL ----------
 const pmrem = new THREE.PMREMGenerator(renderer);
@@ -48,7 +48,7 @@ scene.add(fill);
 
 // ---------- controls ----------
 const controls = new OrbitControls(camera, renderer.domElement);
-controls.target.set(0, 3.6, 0);
+controls.target.set(0, 3.8, 0);
 controls.enableDamping = true;
 controls.dampingFactor = 0.06;
 controls.minDistance = 4;

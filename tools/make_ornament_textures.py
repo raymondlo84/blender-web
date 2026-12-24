@@ -24,9 +24,9 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSerif-Bold.ttf"
 
 W, H = 4096, 1024
 # shell z range and feature z ranges (cm)
-Z0, Z1 = 0.55, 3.35
-BAND_Z = (1.95, 3.15)     # green banner band
-YEAR_Z = (0.68, 1.28)     # "2026" — kept low so it clears the trolley body (z 1.18-1.36)
+Z0, Z1 = 0.35, 2.60       # shell: "2026" at 0.50-1.10, band at 1.30-2.40
+BAND_Z = (1.30, 2.40)     # green banner band — low, hugging the base curve
+YEAR_Z = (0.50, 1.10)     # "2026" — below the band, near the bottom curve
 
 
 def v_to_y(v):
@@ -138,8 +138,8 @@ def make_lantern_row():
     """Printed lantern row: thin dark line with three lantern motifs + red tag,
     hanging from the line — flat decals per the photo/video fact-check."""
     W, H = 4096, 384
-    LZ0, LZ1 = 4.3, 5.6      # shell z-range on the shoulder (raised for the rescaled scene)
-    LINE_Z = 5.35
+    LZ0, LZ1 = 5.35, 6.35    # shoulder/neck zone above the diorama (f_014)
+    LINE_Z = 6.00
     TEAL = (58, 138, 122, 255)
     RED = (172, 44, 38, 255)
     WHITE = (238, 235, 226, 255)
@@ -202,17 +202,17 @@ def make_lantern_row():
         return c
 
     # paste three lanterns centered on the front (u=0.75), hung from the line
-    # (px sizes account for the shell radius at z~4.95: ~280 px/cm around, ~295 px/cm up)
-    ICON_W, ICON_H = 120, 183
+    # (shell r ~1.3-1.9 here: ~390 px/cm around, ~384 px/cm up)
+    ICON_W, ICON_H = 155, 230
     cx0 = int(W * 0.75)
-    for icon, dx in ((cage_lantern(), -200), (square_lantern(), 0), (oil_lamp(), 200)):
+    for icon, dx in ((cage_lantern(), -250), (square_lantern(), 0), (oil_lamp(), 250)):
         scaled = icon.resize((ICON_W, ICON_H), Image.LANCZOS)
         x = cx0 + dx - ICON_W // 2
         y = int(line_at(cx0 + dx)) + 5
         img.paste(scaled, (x, y), scaled)
 
     # small red tag hanging from the line (f_028: "small red tag/flag")
-    tx = cx0 + 430
+    tx = cx0 + 530
     ty = int(line_at(tx))
     d.line([(tx, ty), (tx, ty + 14)], fill=DARK, width=3)
     d.rounded_rectangle([tx - 13, ty + 14, tx + 13, ty + 46], radius=4, fill=RED, outline=DARK, width=3)
