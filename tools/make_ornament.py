@@ -249,7 +249,7 @@ M["decal"].blend_method = 'BLEND'
 M["decal"].use_backface_culling = True
 
 M["snow"] = mat("Snow", (0.95, 0.96, 0.975), rough=0.55)
-M["trolley"] = mat("Trolley Green", (0.12, 0.52, 0.24), rough=0.45)
+M["trolley"] = mat("Trolley Green", (0.16, 0.62, 0.30), rough=0.45)
 M["wheel"] = mat("Wheel Red", (0.58, 0.07, 0.08), rough=0.4)
 M["hub"] = mat("Hub White", (0.92, 0.92, 0.90), rough=0.35)
 M["axle"] = mat("Axle", (0.16, 0.16, 0.17), metallic=0.6, rough=0.4)
@@ -504,7 +504,7 @@ po.location = (0, 0.25, 5.35)   # above the lantern wire, ~1 unit from the lante
 po.visible_glossy = False       # no mirror blob on the front glass
 
 pd2 = bpy.data.lights.new("Interior Fill Low", 'POINT')
-pd2.energy = 1.5
+pd2.energy = 3
 pd2.color = (1.0, 0.92, 0.80)
 pd2.shadow_soft_size = 0.30
 po2 = bpy.data.objects.new("Interior Fill Low", pd2)
@@ -600,8 +600,11 @@ def do_render(tag, loc, target, lens, res=None):
     print("RENDERED", path, os.path.getsize(path), "bytes")
 
 SHOTS_CFG = {
-    "hero":  ((0, -14.8, 5.0), (0, 0, 4.30), 62),
-    "side":  ((9.8, 9.8, 5.2), (0, 0, 4.20), 62),
+    # Low angles: sight-line to the trolley (z 0.85-1.95) must cross the glass BELOW
+    # the opaque band (z 1.95-3.15) — high cameras hide the train behind the band.
+    # Matches the retail photo's "low angle looking up" too.
+    "hero":  ((0, -14.5, 1.75), (0, 0, 3.80), 54),
+    "side":  ((9.8, 9.8, 3.4), (0, 0, 4.10), 58),
     # low camera: sight-line to the trolley must pass under the opaque band (z<1.95)
     "close": ((0, -8.6, 1.75), (0, 0, 1.55), 80),
 }

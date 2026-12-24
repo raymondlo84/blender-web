@@ -26,7 +26,7 @@ W, H = 4096, 1024
 # shell z range and feature z ranges (cm)
 Z0, Z1 = 0.55, 3.35
 BAND_Z = (1.95, 3.15)     # green banner band
-YEAR_Z = (0.75, 1.45)     # "2026"
+YEAR_Z = (0.68, 1.28)     # "2026" — kept low so it clears the trolley body (z 1.18-1.36)
 
 
 def v_to_y(v):
@@ -109,7 +109,7 @@ def main():
 
     # ---- "2026" green serif below the band, on transparency ----
     text2 = "2026"
-    target_w2 = int(W * 0.19)
+    target_w2 = int(W * 0.17)
     size2 = 40
     while True:
         f2 = ImageFont.truetype(FONT, size2)
