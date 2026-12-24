@@ -288,19 +288,21 @@ decal = revolve("Print Band", decal_prof, N=96, uv=True, smooth=True)
 decal.data.materials.append(M["decal"])
 decal.visible_shadow = False
 
-# ---------------------------------------------------------------- interior: snow fill following the inner wall
+# ---------------------------------------------------------------- interior: snow fill
+# Diorama rescaled ~2.2x per video fact-check (f_039/f_028): trolley ~35-40% of bulb
+# width, figure ~25-30% W tall, scene spans ~30-40% H. Snow surface at z=1.0.
 snow_prof = [(0.0, 0.0)]
-snow_prof += [(max(0.0, r_at(z) - 0.055), z) for z in [0.05 + i * (0.80 - 0.05) / 23.0 for i in range(24)]]
-snow_prof += [(max(0.0, r_at(0.85) - 0.055), 0.85), (0.0, 0.85)]
+snow_prof += [(max(0.0, r_at(z) - 0.055), z) for z in [0.05 + i * (0.95 - 0.05) / 26.0 for i in range(27)]]
+snow_prof += [(max(0.0, r_at(1.0) - 0.055), 1.0), (0.0, 1.0)]
 snow = revolve("Snow Fill", snow_prof, N=72, smooth=True)
 snow.data.materials.append(M["snow"])
-for k, (mx, my) in enumerate([(0.55, 0.28), (-0.62, -0.18), (0.05, -0.62)]):
-    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.26, segments=20, ring_count=12, location=(mx, my, 0.85))
+for k, (mx, my) in enumerate([(1.1, 0.55), (-1.2, -0.4), (0.15, -1.2)]):
+    bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, segments=20, ring_count=12, location=(mx, my, 1.0))
     mnd = bpy.context.object
-    mnd.scale = (1, 1, 0.38)
+    mnd.scale = (1, 1, 0.35)
     finish(mnd, f"Snow Mound {k+1}", M["snow"], smooth=True)
 
-# ---------------------------------------------------------------- interior: trolley
+# ---------------------------------------------------------------- interior: trolley (2.2x scale)
 def cyl(name, r, h, loc, material, rot=(0, 0, 0), verts=16):
     bpy.ops.mesh.primitive_cylinder_add(radius=r, depth=h, location=loc, rotation=rot, vertices=verts)
     o = bpy.context.object
@@ -323,66 +325,66 @@ def tor(name, R, r, loc, material, rot=(0, 0, 0)):
                                      major_segments=28, minor_segments=10)
     return finish(bpy.context.object, name, material, smooth=True)
 
-trolley = box("Trolley Body", (0, 0, 1.27), (0.62, 0.30, 0.18), M["trolley"])
-bv = trolley.modifiers.new("Bevel", 'BEVEL'); bv.width = 0.045; bv.segments = 3
+trolley = box("Trolley Body", (0, 0, 1.86), (2.2, 1.05, 0.62), M["trolley"])
+bv = trolley.modifiers.new("Bevel", 'BEVEL'); bv.width = 0.09; bv.segments = 3
 
-# fact-check additions (f_011 "green body with a white/cream band", f_040 "red trim +
-# red stack/chimney piece at the rear")
+# fact-check additions (f_011 "white/cream band", f_040 "red trim + rear stack")
 M["cream"] = mat("Cream", (0.92, 0.88, 0.78), rough=0.5)
-box("Trolley Cream Band L", (0, -0.155, 1.27), (0.60, 0.02, 0.07), M["cream"])
-box("Trolley Cream Band R", (0, 0.155, 1.27), (0.60, 0.02, 0.07), M["cream"])
-box("Trolley Red Trim", (0, 0, 1.365), (0.63, 0.31, 0.03), M["wheel"])
-cyl("Trolley Stack", 0.045, 0.20, (-0.24, -0.09, 1.46), M["wheel"], verts=12)
-cyl("Trolley Stack Cap", 0.062, 0.035, (-0.24, -0.09, 1.575), M["wheel"], verts=12)
+box("Trolley Cream Band L", (0, -0.545, 1.86), (2.1, 0.04, 0.14), M["cream"])
+box("Trolley Cream Band R", (0, 0.545, 1.86), (2.1, 0.04, 0.14), M["cream"])
+box("Trolley Red Trim", (0, 0, 2.185), (2.24, 1.09, 0.06), M["wheel"])
+cyl("Trolley Stack", 0.09, 0.42, (-0.85, -0.30, 2.38), M["wheel"], verts=12)
+cyl("Trolley Stack Cap", 0.125, 0.07, (-0.85, -0.30, 2.625), M["wheel"], verts=12)
 
-cyl("Axle", 0.028, 0.78, (0, 0, 1.04), M["axle"], rot=(math.pi / 2, 0, 0))
-box("Axle Bracket L", (0, -0.10, 1.11), (0.05, 0.03, 0.14), M["axle"])
-box("Axle Bracket R", (0, 0.10, 1.11), (0.05, 0.03, 0.14), M["axle"])
-for wx in (-0.44, 0.44):
-    for wy in (-0.36, 0.36):
+cyl("Axle", 0.055, 1.35, (0, 0, 1.40), M["axle"], rot=(math.pi / 2, 0, 0))
+box("Axle Bracket L", (0, -0.20, 1.475), (0.10, 0.06, 0.24), M["axle"])
+box("Axle Bracket R", (0, 0.20, 1.475), (0.10, 0.06, 0.24), M["axle"])
+for wx in (-0.85, 0.85):
+    for wy in (-0.60, 0.60):
         tag = f"{'F' if wx < 0 else 'R'}{'L' if wy < 0 else 'R'}"
-        tor(f"Wheel Rim {tag}", 0.165, 0.035, (wx, wy, 1.04), M["wheel"], rot=(math.pi / 2, 0, 0))
-        cyl(f"Wheel Hub {tag}", 0.05, 0.07, (wx, wy, 1.04), M["hub"], rot=(math.pi / 2, 0, 0), verts=12)
+        tor(f"Wheel Rim {tag}", 0.34, 0.065, (wx, wy, 1.40), M["wheel"], rot=(math.pi / 2, 0, 0))
+        cyl(f"Wheel Hub {tag}", 0.10, 0.14, (wx, wy, 1.40), M["hub"], rot=(math.pi / 2, 0, 0), verts=12)
         for k in range(6):
             a = k * math.pi / 3.0
             d = Vector((math.cos(a), 0, math.sin(a)))
-            sp = cyl(f"Wheel Spoke {tag}{k}", 0.013, 0.30, (wx, wy, 1.04), M["hub"], verts=8)
+            sp = cyl(f"Wheel Spoke {tag}{k}", 0.027, 0.62, (wx, wy, 1.40), M["hub"], verts=8)
             sp.rotation_mode = 'QUATERNION'
             sp.rotation_quaternion = d.to_track_quat('Z', 'Y')
 
-# gifts — red one rests on the open snow at front-left (clear of wheel silhouette)
-box("Gift Red", (-0.75, 0.15, 0.905), (0.13, 0.13, 0.11), M["gift_red"], rot=(0, 0, 0.4))
-box("Gift Red Ribbon A", (-0.75, 0.15, 0.91), (0.135, 0.028, 0.115), M["ribbon_gold"], rot=(0, 0, 0.4))
-box("Gift Red Ribbon B", (-0.75, 0.15, 0.91), (0.028, 0.135, 0.115), M["ribbon_gold"], rot=(0, 0, 0.4))
-box("Gift Green", (0.16, -0.16, 1.40), (0.09, 0.09, 0.08), M["gift_green"], rot=(0, 0, -0.3))
-box("Gift Green Ribbon", (0.16, -0.16, 1.405), (0.095, 0.022, 0.085), M["ribbon_white"], rot=(0, 0, -0.3))
+# gifts — red one rests on the open snow at front-left; green one rides the cart
+box("Gift Red", (-1.55, 0.30, 1.235), (0.55, 0.55, 0.47), M["gift_red"], rot=(0, 0, 0.4))
+box("Gift Red Ribbon A", (-1.55, 0.30, 1.24), (0.57, 0.12, 0.49), M["ribbon_gold"], rot=(0, 0, 0.4))
+box("Gift Red Ribbon B", (-1.55, 0.30, 1.24), (0.12, 0.57, 0.49), M["ribbon_gold"], rot=(0, 0, 0.4))
+box("Gift Green", (0.55, -0.30, 2.36), (0.38, 0.38, 0.34), M["gift_green"], rot=(0, 0, -0.3))
+box("Gift Green Ribbon", (0.55, -0.30, 2.365), (0.40, 0.10, 0.36), M["ribbon_white"], rot=(0, 0, -0.3))
+box("Gift Green Ribbon B", (0.55, -0.30, 2.365), (0.10, 0.40, 0.36), M["ribbon_white"], rot=(0, 0, -0.3))
 
-# sack
-sph("Sack", 0.13, (0.32, 0.05, 1.49), M["sack"], scale=(1, 0.85, 1.05))
-tor("Sack Neck", 0.045, 0.016, (0.32, 0.05, 1.60), mat("Sack Neck Dark", (0.42, 0.05, 0.06), rough=0.6))
+# sack — settles into the snow at front-right
+sph("Sack", 0.42, (1.75, 0.15, 1.42), M["sack"], scale=(1, 0.85, 1.05))
+tor("Sack Neck", 0.14, 0.05, (1.75, 0.15, 1.83), mat("Sack Neck Dark", (0.42, 0.05, 0.06), rough=0.6))
 
-# figure: Santa-hat mouse driver (stands on body top 1.36)
+# main figure: Santa-hat mouse driver — 1.72 cm tall = 27% of bulb width (video: 25-30%)
 fx = 0.0
-cyl("Figure Torso", 0.115, 0.16, (fx, 0.0, 1.44), M["coat"], verts=16)
-sph("Figure Head", 0.09, (fx, 0.0, 1.60), M["black"])
-sph("Figure Ear L", 0.058, (fx - 0.105, 0.0, 1.705), M["black"])   # above the brim line so they read
-sph("Figure Ear R", 0.058, (fx + 0.105, 0.0, 1.705), M["black"])
-sph("Figure Muzzle", 0.05, (fx, -0.068, 1.585), M["tan"], scale=(1, 0.7, 0.75))
+cyl("Figure Torso", 0.24, 0.62, (fx, 0.0, 2.48), M["coat"], verts=16)
+sph("Figure Head", 0.30, (fx, 0.0, 3.02), M["black"])
+sph("Figure Ear L", 0.17, (fx - 0.32, 0.0, 3.14), M["black"])
+sph("Figure Ear R", 0.17, (fx + 0.32, 0.0, 3.14), M["black"])
+sph("Figure Muzzle", 0.16, (fx, -0.23, 2.99), M["tan"], scale=(1, 0.7, 0.75))
 for sgn, tag in ((-1, "L"), (1, "R")):
-    arm = cyl(f"Figure Arm {tag}", 0.026, 0.15, (fx + sgn * 0.115, 0.0, 1.44), M["coat"], verts=10)
+    arm = cyl(f"Figure Arm {tag}", 0.085, 0.50, (fx + sgn * 0.38, 0.0, 2.50), M["coat"], verts=10)
     arm.rotation_euler = (0, sgn * 0.9, 0)
-    sph(f"Figure Mitten {tag}", 0.034, (fx + sgn * 0.173, 0.0, 1.383), M["ribbon_white"])
-bpy.ops.mesh.primitive_cone_add(radius1=0.105, radius2=0.012, depth=0.18,
-                                location=(fx, 0.01, 1.735), rotation=(-0.31, 0, 0), vertices=16)
+    sph(f"Figure Mitten {tag}", 0.11, (fx + sgn * 0.576, 0.0, 2.345), M["ribbon_white"])
+bpy.ops.mesh.primitive_cone_add(radius1=0.33, radius2=0.04, depth=0.55,
+                                location=(fx, 0.03, 3.50), rotation=(-0.31, 0, 0), vertices=16)
 finish(bpy.context.object, "Figure Hat", M["coat"], smooth=True)
-tor("Figure Hat Brim", 0.088, 0.026, (fx, 0.01, 1.665), M["ribbon_white"], rot=(-0.31, 0, 0))
-sph("Figure Pompom", 0.038, (fx, 0.038, 1.821), M["ribbon_white"])
+tor("Figure Hat Brim", 0.30, 0.085, (fx, 0.03, 3.28), M["ribbon_white"], rot=(-0.31, 0, 0))
+sph("Figure Pompom", 0.125, (fx, 0.114, 3.762), M["ribbon_white"])
 
 # second small figure in red with a red hat, behind the driver (f_011, f_014)
-cyl("Figure2 Torso", 0.065, 0.12, (-0.20, 0.095, 1.42), M["sack"], verts=12)
-sph("Figure2 Head", 0.055, (-0.20, 0.095, 1.505), M["tan"])
-bpy.ops.mesh.primitive_cone_add(radius1=0.065, radius2=0.01, depth=0.11,
-                                location=(-0.20, 0.10, 1.575), rotation=(-0.2, 0, 0), vertices=12)
+cyl("Figure2 Torso", 0.17, 0.42, (-0.55, 0.42, 2.38), M["sack"], verts=12)
+sph("Figure2 Head", 0.15, (-0.55, 0.42, 2.68), M["tan"])
+bpy.ops.mesh.primitive_cone_add(radius1=0.16, radius2=0.02, depth=0.30,
+                                location=(-0.55, 0.43, 2.86), rotation=(-0.2, 0, 0), vertices=12)
 finish(bpy.context.object, "Figure2 Hat", M["sack"], smooth=True)
 
 # ---------------------------------------------------------------- printed lantern row
@@ -390,7 +392,7 @@ finish(bpy.context.object, "Figure2 Hat", M["sack"], smooth=True)
 # f_040 "printed icons", f_024 "illustrated motifs"): the lanterns are PRINTED on the
 # glass, not 3D objects — second decal shell on the shoulder with a PIL-drawn icon row.
 TEX_LAN = os.path.join(ROOT, "public/textures/ornament_lanterns.png")
-LZ0, LZ1 = 3.75, 5.15
+LZ0, LZ1 = 4.3, 5.6   # raised: the rescaled figure's hat now reaches z~3.9
 lant_prof = [(r_at(LZ0 + i * (LZ1 - LZ0) / 20.0) + 0.05, LZ0 + i * (LZ1 - LZ0) / 20.0)
              for i in range(21)]
 lant = revolve("Lantern Row", lant_prof, N=96, uv=True, smooth=True)
@@ -409,18 +411,18 @@ M["lant"].use_backface_culling = True
 lant.data.materials.append(M["lant"])
 lant.visible_shadow = False
 
-# ---------------------------------------------------------------- interior: poinsettias
-for cx, cy in ((1.05, -0.40), (-1.10, 0.35)):
+# ---------------------------------------------------------------- interior: poinsettias (1.8x, on snow at z=1.0)
+for cx, cy in ((1.55, -0.75), (-1.45, -0.95)):
     for k in range(5):
         a = k * 2 * math.pi / 5.0
-        p = sph(f"Poinsettia Petal {cx:.1f}_{k}", 0.05,
-                (cx + 0.065 * math.cos(a), cy + 0.065 * math.sin(a), 0.875),
+        p = sph(f"Poinsettia Petal {cx:.1f}_{k}", 0.09,
+                (cx + 0.117 * math.cos(a), cy + 0.117 * math.sin(a), 1.06),
                 M["petal"], scale=(1.5, 0.75, 0.32), rot=(0, 0, a))
-    sph(f"Poinsettia Center {cx:.1f}", 0.032, (cx, cy, 0.885), M["gold"])
+    sph(f"Poinsettia Center {cx:.1f}", 0.058, (cx, cy, 1.08), M["gold"])
     for k in range(3):
         a = k * 2 * math.pi / 3.0 + 0.5
-        sph(f"Poinsettia Leaf {cx:.1f}_{k}", 0.045,
-            (cx + 0.085 * math.cos(a), cy + 0.085 * math.sin(a), 0.86),
+        sph(f"Poinsettia Leaf {cx:.1f}_{k}", 0.081,
+            (cx + 0.153 * math.cos(a), cy + 0.153 * math.sin(a), 1.04),
             M["leaf"], scale=(1.7, 0.8, 0.3), rot=(0, 0, a))
 
 # ---------------------------------------------------------------- ribbon: wrap, knot, bow, hanger, tails
@@ -605,8 +607,8 @@ SHOTS_CFG = {
     # Matches the retail photo's "low angle looking up" too.
     "hero":  ((0, -14.5, 1.75), (0, 0, 3.80), 54),
     "side":  ((9.8, 9.8, 3.4), (0, 0, 4.10), 58),
-    # low camera: sight-line to the trolley must pass under the opaque band (z<1.95)
-    "close": ((0, -8.6, 1.75), (0, 0, 1.55), 80),
+    # pulled back to frame the whole rescaled scene + gifts + sack without clipping
+    "close": ((0, -11.5, 2.2), (0, 0, 2.3), 62),
 }
 if "--hide" in argv:
     # diagnostic: hide objects whose name matches any comma-separated pattern

@@ -138,8 +138,8 @@ def make_lantern_row():
     """Printed lantern row: thin dark line with three lantern motifs + red tag,
     hanging from the line — flat decals per the photo/video fact-check."""
     W, H = 4096, 384
-    LZ0, LZ1 = 3.75, 5.15      # shell z-range on the shoulder
-    LINE_Z = 4.95
+    LZ0, LZ1 = 4.3, 5.6      # shell z-range on the shoulder (raised for the rescaled scene)
+    LINE_Z = 5.35
     TEAL = (58, 138, 122, 255)
     RED = (172, 44, 38, 255)
     WHITE = (238, 235, 226, 255)
@@ -202,16 +202,17 @@ def make_lantern_row():
         return c
 
     # paste three lanterns centered on the front (u=0.75), hung from the line
-    ICON_W, ICON_H = 96, 170
+    # (px sizes account for the shell radius at z~4.95: ~280 px/cm around, ~295 px/cm up)
+    ICON_W, ICON_H = 120, 183
     cx0 = int(W * 0.75)
-    for icon, dx in ((cage_lantern(), -160), (square_lantern(), 0), (oil_lamp(), 160)):
+    for icon, dx in ((cage_lantern(), -200), (square_lantern(), 0), (oil_lamp(), 200)):
         scaled = icon.resize((ICON_W, ICON_H), Image.LANCZOS)
         x = cx0 + dx - ICON_W // 2
-        y = int(line_at(cx0 + dx)) + 4
+        y = int(line_at(cx0 + dx)) + 5
         img.paste(scaled, (x, y), scaled)
 
     # small red tag hanging from the line (f_028: "small red tag/flag")
-    tx = cx0 + 340
+    tx = cx0 + 430
     ty = int(line_at(tx))
     d.line([(tx, ty), (tx, ty + 14)], fill=DARK, width=3)
     d.rounded_rectangle([tx - 13, ty + 14, tx + 13, ty + 46], radius=4, fill=RED, outline=DARK, width=3)

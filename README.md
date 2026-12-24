@@ -49,7 +49,7 @@ textures — the band + "2026" decal (banner green/red *sampled from the referen
 shoulder lantern-row icons — then `tools/make_ornament.py`
 (headless bpy) revolves the glass profile, sweeps every ribbon piece as a rectangular-section
 strip along Catmull-Rom paths (V-cut tail ends included), and exports
-`public/models/ornament.glb` (95 named meshes, ~35K polys, ~1.6 MB). Viewer:
+`public/models/ornament.glb` (96 named meshes, ~35.4K polys, ~1.6 MB). Viewer:
 `src/ornament.js` + `ornament.html`.
 
 **Two glass recipes, one model:** Cycles renders with real transmission (IOR 1.45, solidified
@@ -202,7 +202,7 @@ tools/make_scene.py           first gallery demo (historical)
 tools/make_ornament.py        headless bpy glass-ornament generator + Cycles renders
 tools/make_ornament_textures.py  PIL print-band texture (colors sampled from the photo)
 public/models/scene.glb       exported scene — 55 named objects, 80K polys
-public/models/ornament.glb    glass ornament — 95 named meshes
+public/models/ornament.glb    glass ornament — 96 named meshes
 public/textures/night.hdr     Poly Haven "satara night" 1k, CC0
 public/textures/ornament_decal.png  print band + 2026 decal (RGBA)
 public/textures/ornament_lanterns.png  printed lantern-row icons (RGBA)
